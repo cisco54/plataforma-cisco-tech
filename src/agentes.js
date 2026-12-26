@@ -142,10 +142,69 @@ export async function llamarClaude(cuerpo) {
   return r.json();
 }
 
+const API_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
+
+// Groq usa el formato de OpenAI. Este adaptador convierte la petición y la respuesta
+// al formato de bloques de Anthropic, para que el bucle de herramientas sea el mismo.
+export async function llamarGroq(cuerpo) {
+  const clave = process.env.GROQ_API_KEY;
+  if (!clave) throw new ErrorApp(500, 'falta GROQ_API_KEY en el entorno');
+  const mensajes = [{ role: 'system', content: cuerpo.system }];
+  for (const m of cuerpo.messages) {
+    if (typeof m.content === 'string') {
+      mensajes.push({ role: m.role, content: m.content });
+    } else if (m.role === 'assistant') {
+      const texto = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+      const llamadas = m.content.filter((b) => b.type === 'tool_use').map((b) => ({
+        id: b.id, type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) },
+      }));
+      mensajes.push({ role: 'assistant', content: texto || null, ...(llamadas.length ? { tool_calls: llamadas } : {}) });
+    } else {
+      for (const b of m.content) {
+        if (b.type === 'tool_result') {
+          mensajes.push({ role: 'tool', tool_call_id: b.tool_use_id, content: String(b.content ?? '') });
+        }
+      }
+    }
+  }
+  const herramientas = (cuerpo.tools ?? []).map((t) => ({
+    type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema },
+  }));
+  const r = await fetch(API_GROQ, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${clave}` },
+    body: JSON.stringify({
+      model: cuerpo.model,
+      messages: mensajes,
+      max_tokens: cuerpo.max_tokens,
+      ...(herramientas.length ? { tools: herramientas, tool_choice: 'auto' } : {}),
+    }),
+  });
+  if (!r.ok) throw new ErrorApp(502, `la API de Groq respondió ${r.status}`);
+  const data = await r.json();
+  const msg = data.choices?.[0]?.message ?? {};
+  const contenido = [];
+  if (msg.content) contenido.push({ type: 'text', text: msg.content });
+  for (const tc of msg.tool_calls ?? []) {
+    let input = {};
+    try { input = JSON.parse(tc.function?.arguments || '{}'); } catch { input = {}; }
+    contenido.push({ type: 'tool_use', id: tc.id, name: tc.function?.name, input });
+  }
+  const usaHerramientas = contenido.some((b) => b.type === 'tool_use');
+  return { content: contenido, stop_reason: usaHerramientas ? 'tool_use' : 'end_turn' };
+}
+
+// Proveedor elegido en PROVEEDOR_IA: "anthropic" (por defecto) o "groq".
+export const PROVEEDOR_IA = process.env.PROVEEDOR_IA ?? 'anthropic';
+const MODELO_POR_DEFECTO = () => (PROVEEDOR_IA === 'groq'
+  ? 'llama-3.3-70b-versatile'
+  : (process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-6'));
+export const llamarIA = (cuerpo) => (PROVEEDOR_IA === 'groq' ? llamarGroq(cuerpo) : llamarClaude(cuerpo));
+
 // Bucle de herramientas: el modelo pide acciones, el servidor las ejecuta con los permisos del agente.
 export async function ejecutarAgente(db, slug, mensaje, {
-  llamar = llamarClaude,
-  modelo = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-6',
+  llamar = llamarIA,
+  modelo = process.env.MODELO_IA ?? MODELO_POR_DEFECTO(),
   maxVueltas = 6,
   historial = [],
 } = {}) {

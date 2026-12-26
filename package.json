@@ -9,6 +9,6 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
-    "test": "node --test test/nucleo.test.js test/canales.test.js"
+    "test": "node --test test/nucleo.test.js test/canales.test.js test/groq.test.js"
   }
 }
