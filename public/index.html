@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plataforma Cisco Tech</title>
+  <style>
+    :root { --fondo:#f5f6f8; --tarjeta:#fff; --texto:#1d2330; --suave:#6b7280; --acento:#2563eb; --borde:#dfe3ea; --ok:#15803d; --error:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }
+    header { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:12px 20px; background:#111827; color:#fff; }
+    header strong { margin-right:auto; }
+    header button { background:transparent; color:#cbd5e1; border:1px solid #374151; }
+    header button.activo, header button:hover { background:#fff; color:#111827; border-color:#fff; }
+    main { max-width:1100px; margin:0 auto; padding:20px; }
+    .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:16px; margin-bottom:16px; }
+    .tarjeta h2 { margin:0 0 12px; font-size:18px; }
+    .doc h3 { margin:0 0 6px; font-size:16px; }
+    .doc { border-top:1px solid var(--borde); padding:10px 0; }
+    input, select, textarea { width:100%; padding:8px 10px; margin:4px 0 10px; border:1px solid var(--borde); border-radius:6px; font:inherit; background:#fff; }
+    textarea { font-family: ui-monospace, Consolas, monospace; font-size:13px; }
+    label { display:block; font-size:13px; color:var(--suave); }
+    button { background:var(--acento); color:#fff; border:0; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; margin-right:6px; }
+    button:disabled { opacity:.4; cursor:default; }
+    .nav { display:flex; align-items:center; gap:10px; margin:10px 0; flex-wrap:wrap; }
+    .tabla-scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--borde); white-space:nowrap; max-width:320px; overflow:hidden; text-overflow:ellipsis; }
+    tbody tr { cursor:pointer; }
+    tbody tr:hover { background:#f0f4ff; }
+    pre, .respuesta { background:#f3f4f6; padding:10px; border-radius:6px; white-space:pre-wrap; word-break:break-word; }
+    #aviso { margin:0 auto; max-width:1100px; padding:0 20px; min-height:0; }
+    #aviso.ok { color:var(--ok); }
+    #aviso.error { color:var(--error); }
+    small { color:var(--suave); }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Plataforma Cisco Tech</strong>
+    <nav id="menu" hidden></nav>
+    <button id="salir" hidden>Salir</button>
+  </header>
+  <p id="aviso"></p>
+  <main id="contenido"></main>
+  <script src="/app.js"></script>
+</body>
+</html>

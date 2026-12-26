@@ -1,0 +1,48 @@
+<!-- Pegar en WordPress: bloque "HTML personalizado" (o un plugin de cabecera/pie).
+     Cambia AGENTE_URL por la URL de tu plataforma y el slug del agente público. -->
+<div id="chat-cisco" style="font-family:system-ui,Segoe UI,Roboto,sans-serif;max-width:360px;border:1px solid #dfe3ea;border-radius:12px;overflow:hidden;background:#fff">
+  <div style="background:#111827;color:#fff;padding:10px 14px;font-weight:600">Asistente virtual</div>
+  <div id="chat-mensajes" style="height:300px;overflow-y:auto;padding:10px;font-size:14px"></div>
+  <form id="chat-form" style="display:flex;border-top:1px solid #dfe3ea">
+    <input id="chat-texto" placeholder="Escribe tu mensaje" maxlength="2000" style="flex:1;border:0;padding:10px;font:inherit" autocomplete="off">
+    <button type="submit" style="border:0;background:#2563eb;color:#fff;padding:0 16px;cursor:pointer">Enviar</button>
+  </form>
+</div>
+<script>
+(function () {
+  var AGENTE_URL = 'https://TU-PLATAFORMA.ejemplo.com/publico/agentes/web_ventas/chat';
+  var sesion = localStorage.getItem('chat_sesion');
+  if (!sesion) {
+    sesion = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+    localStorage.setItem('chat_sesion', sesion);
+  }
+  var mensajes = document.getElementById('chat-mensajes');
+  var form = document.getElementById('chat-form');
+  var campo = document.getElementById('chat-texto');
+
+  function burbuja(texto, propio) {
+    var p = document.createElement('p');
+    p.textContent = texto; // texto plano: nunca innerHTML
+    p.style.cssText = 'margin:6px 0;padding:8px 10px;border-radius:10px;max-width:85%;' +
+      (propio ? 'margin-left:auto;background:#2563eb;color:#fff' : 'background:#f3f4f6');
+    mensajes.appendChild(p);
+    mensajes.scrollTop = mensajes.scrollHeight;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var texto = campo.value.trim();
+    if (!texto) return;
+    campo.value = '';
+    burbuja(texto, true);
+    fetch(AGENTE_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mensaje: texto, sesion: sesion })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) { burbuja(x.ok ? x.d.respuesta : (x.d.error || 'No pude responder. Intenta de nuevo.'), false); })
+      .catch(function () { burbuja('Sin conexión. Intenta de nuevo.', false); });
+  });
+})();
+</script>

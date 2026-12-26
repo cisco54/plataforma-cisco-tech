@@ -1,0 +1,14 @@
+{
+  "name": "plataforma-cisco-tech",
+  "version": "0.1.0",
+  "description": "Plataforma propia de tablas, documentos, agentes, automatizaciones y vistas (alternativa independiente a Satia).",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "test": "node --test test/nucleo.test.js test/canales.test.js"
+  }
+}

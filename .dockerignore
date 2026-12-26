@@ -1,0 +1,9 @@
+.env
+.env.*
+data/
+node_modules/
+test/
+android-bot/
+wordpress/
+README.md
+.gitignore
